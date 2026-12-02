@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISA Seminar: Enterprise Asynchronous Architecture | Laravel Horizon & Redis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .slide { display: none; opacity: 0; transition: opacity 0.3s ease-in-out; }
+        .slide.active { display: flex; opacity: 1; }
+        .gradient-text {
+            background: linear-gradient(135deg, #a5b4fc 0%, #c084fc 50%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @media print {
+            @page {
+                size: 297mm 190mm; /* 16:10 presentation landscape format */
+                margin: 0;
+            }
+            body, html {
+                background: #07090e !important;
+                color: #f8fafc !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            header, footer, #speaker-notes-panel, .speaker-notes {
+                display: none !important;
+            }
+            main {
+                display: block !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .slide {
+                display: flex !important;
+                opacity: 1 !important;
+                width: 297mm !important;
+                height: 190mm !important;
+                box-sizing: border-box !important;
+                padding: 16mm 22mm !important;
+                margin: 0 !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                background: #07090e !important;
+                overflow: hidden !important;
+                justify-content: center !important;
+            }
+            .slide:last-of-type {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-full bg-[#07090e] text-slate-100 font-sans select-none overflow-hidden flex flex-col justify-between">
+
+    <!-- Top Navigation / Progress -->
+    <header class="w-full px-8 py-5 flex items-center justify-between border-b border-slate-800/60 bg-slate-950/40 backdrop-blur z-20">
+        <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-md bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 font-mono text-xs font-semibold">ISA Seminar</span>
+            <span class="text-xs text-slate-400 font-medium hidden sm:inline">Enterprise Queue Architecture: Problems, Solutions &amp; Live Action</span>
+        </div>
+
+        <!-- Controls & Links -->
+        <div class="flex items-center gap-4 text-xs">
+            <a href="http://127.0.0.1:8000" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 hover:border-slate-500 text-slate-300 hover:text-white transition">
+                <span>Demo Hub</span>
+                <span class="text-indigo-400">&rarr;</span>
+            </a>
+            <a href="http://127.0.0.1:8000/horizon-presentation.pdf" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-950/60 border border-indigo-700/60 hover:border-indigo-500 text-indigo-300 hover:text-white transition">
+                <span>PDF Slides</span>
+                <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </a>
+            <a href="http://127.0.0.1:8000/enterprise-horizon-report.pdf" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-950/40 border border-rose-800/60 hover:border-rose-600 text-rose-300 hover:text-white transition">
+                <span>PDF Report</span>
+                <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </a>
+            <a href="http://127.0.0.1:8000/horizon" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition shadow-sm">
+                <span>Horizon</span>
+                <span>↗</span>
+            </a>
+            <button onclick="toggleSpeakerNotes()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 hover:text-white transition" title="Toggle Speaker Notes (Key: S)">
+                <span id="notes-btn-text">Notes [S]</span>
+            </button>
+            <span class="font-mono text-slate-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800" id="slide-counter">01 / 12</span>
+        </div>
+    </header>
+
+    <!-- Slide Viewport -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-6 sm:px-12 py-6 flex items-center justify-center relative">
+        
+        <!-- ==========================================
+             SLIDE 1: TITLE SLIDE
+             ========================================== -->
+        <section class="slide active flex-col items-center text-center justify-center space-y-8 w-full" data-title="Title">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-950/60 border border-indigo-700/50 text-indigo-300 text-xs font-semibold tracking-wide uppercase">
+                <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+                Information Systems Architecture (ISA) Seminar
+            </div>
+
+            <div class="space-y-4 max-w-3xl">
+                <h1 class="text-5xl sm:text-7xl font-extrabold tracking-tight text-white leading-tight">
+                    Laravel <span class="gradient-text">Horizon</span>
+                </h1>
+                <p class="text-lg text-slate-400 max-w-2xl mx-auto">
+                    Enterprise Queue Orchestration, Dynamic Auto-Balancing, and Observability with Redis.
+                </p>
+            </div>
+
+            <!-- Team & Supervisor Card -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-xl text-left pt-4">
+                <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Presenters</div>
+                    <div class="text-sm font-semibold text-slate-200 mt-1">Farmaan Othman</div>
+                    <div class="text-sm font-semibold text-slate-200">Jwamer Nizam</div>
+                    <div class="text-sm font-semibold text-slate-200">Payam Yousif</div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Academic Supervisor</div>
+                    <div class="text-base font-bold text-indigo-400 mt-1">Mr. Hezha</div>
+                    <div class="text-xs text-slate-400 mt-0.5">Faculty of Computer Science / ISA</div>
+                </div>
+            </div>
+            
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Welcome Mr. Hezha and fellow students. Introduce Farmaan Othman, Jwamer Nizam, and Payam Yousif. State the roadmap: First, we introduce what queues and Laravel Horizon are, and the 4 major architectural problems default database queues face. Second, we examine how Horizon provides a direct solution for every single problem. Third, we explore extra enterprise features, followed by a live demonstration of the system in action.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 2: QUEUES & HORIZON (SIMPLE & CLEAR)
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Queues & Horizon Basics">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Part 1: The Basics</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">What is a Queue &amp; What is Laravel Horizon?</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">How Laravel runs background work, and why enterprise systems need Horizon.</p>
+            </div>
+
+            <!-- 2 Simple, Clean Comparison Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                <!-- What is a Queue? -->
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">🗄️</span>
+                            <h3 class="font-bold text-white text-lg">What is a Queue? (Default Database)</h3>
+                        </div>
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-amber-950/80 border border-amber-800 text-amber-300 font-semibold">database</span>
+                    </div>
+
+                    <div class="text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+                        <p>
+                            <strong class="text-white">What it does:</strong> Moves slow tasks (like sending emails, creating invoices, or generating PDF files) to the background so users don't wait on a slow loading screen.
+                        </p>
+                        <p>
+                            <strong class="text-amber-300">How Laravel does it by default:</strong> Saves tasks inside a regular database table named <code class="text-amber-300 font-mono px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800">jobs</code>. Worker processes constantly check the database every second for new work.
+                        </p>
+                        <p class="text-slate-400">
+                            <strong class="text-rose-400">The big problem:</strong> Under heavy traffic, checking the database constantly overloads it and slows down the whole website.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- What is Laravel Horizon? -->
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">⚡</span>
+                            <h3 class="font-bold text-white text-lg">What is Laravel Horizon? (Redis)</h3>
+                        </div>
+                        <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-indigo-950/80 border border-indigo-700 text-indigo-300 font-semibold">redis</span>
+                    </div>
+
+                    <div class="text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+                        <p>
+                            <strong class="text-white">What it is:</strong> A visual control center and dashboard designed specifically to manage and monitor Laravel queues.
+                        </p>
+                        <p>
+                            <strong class="text-indigo-300">Powered by Redis:</strong> Instead of a slow database, it uses Redis (super-fast memory storage), processing jobs in less than 1 millisecond.
+                        </p>
+                        <p class="text-slate-400">
+                            <strong class="text-emerald-400">The superpowers:</strong> Gives you a live visual dashboard, automatically shifts workers to busy queues, and alerts you if any job takes too long.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Keep it very simple and conversational for Mr. Hezha:
+                1. What is a queue? It runs slow tasks in the background so websites feel fast. By default, Laravel uses a database table ('jobs'), which gets slow and overloaded under heavy traffic.
+                2. What is Horizon? A beautiful dashboard and manager powered by Redis (in-memory storage) that is fast, auto-balances workers, and shows live stats.
+                3. Transition to Slide 3: "Now let's examine the 4 critical problems that default database queues face at scale."
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 3: PROBLEM DEEP DIVE 1 & 2
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Problems: HoL & Starvation">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-rose-400">Problems 1 &amp; 2 Deep Dive</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">Traffic Routing Failures in Production</h2>
+                <p class="text-sm text-slate-400 mt-2">Why shared FIFO queues and fixed worker processes fail enterprise SLAs.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                <!-- HoL Blocking Card -->
+                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-rose-400 bg-rose-950/60 px-2 py-0.5 rounded border border-rose-800">Problem 1: Head-of-Line Blocking</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        An accountant triggers <strong>2,000 monthly compliance audit PDFs</strong> at 4:55 PM. Each PDF takes 3 seconds.
+                    </p>
+                    <div class="text-[11px] text-amber-300/90 bg-slate-950 p-3 rounded-lg font-mono border border-slate-800">
+                        Queue: [PDF #1] &rarr; [PDF #2] ... &rarr; [VIP Payment #99]<br>
+                        <span class="text-rose-400">Result: VIP Checkout Wait Time = 1 hour 40 mins!</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        In a single FIFO queue, lightweight, urgent tasks are trapped behind long-running compute jobs.
+                    </p>
+                </div>
+
+                <!-- Queue Starvation Card -->
+                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800">Problem 2: Queue Starvation</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        If an engineer creates priority queues but assigns workers rigidly (e.g. <code>queue:work --queue=high,low</code>):
+                    </p>
+                    <div class="text-[11px] text-rose-300/90 bg-slate-950 p-3 rounded-lg font-mono border border-slate-800">
+                        High Traffic Influx &rarr; Workers check 'high' constantly<br>
+                        <span class="text-amber-400">Result: 'low' queue receives 0% CPU cycles (Starvation)</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        Static worker daemons cannot dynamically shift processes when traffic patterns change.
+                    </p>
+                </div>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Clarify the exact distinction: HoL blocking happens when big jobs block small jobs in one queue. Starvation happens in priority systems when low queues never get attention.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 4: PROBLEM DEEP DIVE 3 & 4
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Problems: RAM & Retries">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-rose-400">Problems 3 &amp; 4 Deep Dive</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">Memory Crashes &amp; The Duplicate Billing Trap</h2>
+                <p class="text-sm text-slate-400 mt-2">Uncontrolled data volume and unsafe retries create enterprise liability.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                <!-- OOM Crash -->
+                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-purple-400 bg-purple-950/60 px-2 py-0.5 rounded border border-purple-800">Problem 3: RAM Exhaustion (OOM)</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        When reconciling 100,000 transactions, a naive background job queries all records into PHP memory simultaneously:
+                    </p>
+                    <div class="text-[11px] text-rose-300 font-mono bg-slate-950 p-3 rounded-lg border border-rose-950">
+                        Fatal Error: Allowed memory size of 134,217,728 bytes exhausted (tried to allocate 64MB)
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        The worker crashes instantly, leaving the ledger in an inconsistent, half-processed state.
+                    </p>
+                </div>
+
+                <!-- The Retry Trap -->
+                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-blue-400 bg-blue-950/60 px-2 py-0.5 rounded border border-blue-800">Problem 4: Blind Retries &amp; Black Box</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        An external payment or ERP API (Stripe, SAP) processes a payment, but a network blip causes a gateway timeout:
+                    </p>
+                    <div class="text-[11px] text-amber-300 font-mono bg-slate-950 p-3 rounded-lg border border-amber-950">
+                        Attempt #1: Processed &bull; Network: Timeout 503<br>
+                        Attempt #2: Operator clicks "Retry" &rarr; Double Charge!
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        Without idempotency keys and visual exception stack traces, retrying failed jobs is dangerous.
+                    </p>
+                </div>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Now the problems are completely laid out. Transition: "Now let's examine how Laravel Horizon provides a direct, engineered solution for every single one of these problems."
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 5: THE 1-TO-1 SOLUTION MATRIX
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-5 w-full text-left" data-title="Solution Matrix">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">Part 2: The Solutions</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">The Horizon 1-to-1 Solution Matrix</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">Each enterprise problem paired directly with Horizon's solution and benefit — no need to flip back.</p>
+            </div>
+
+            <div class="overflow-x-auto pt-1">
+                <table class="w-full text-left text-xs border border-slate-800 rounded-xl overflow-hidden">
+                    <thead class="bg-slate-900 text-slate-300 font-semibold uppercase text-[11px] tracking-wider border-b border-slate-800">
+                        <tr>
+                            <th class="p-3.5 w-[38%]">Enterprise Problem (What Goes Wrong)</th>
+                            <th class="p-3.5 w-[32%] text-emerald-400">Horizon Solution (How We Fix It)</th>
+                            <th class="p-3.5 w-[30%] text-indigo-400">Enterprise Benefit (The Result)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80 bg-slate-950/60 text-slate-300">
+                        <tr>
+                            <td class="p-3.5">
+                                <div class="font-bold text-rose-300 text-sm flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-rose-950 border border-rose-800 text-rose-300 flex items-center justify-center text-[10px] font-mono font-bold">1</span>
+                                    <span>Head-of-Line Blocking</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    <strong class="text-rose-400">Problem:</strong> Slow 5s PDF jobs block instant VIP payments waiting in a single line.
+                                </div>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="font-mono font-semibold text-emerald-300">Multi-Tier Queue Isolation</div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    Separates work into <code>high</code>, <code>default</code>, and <code>low</code> queues in Redis.
+                                </div>
+                            </td>
+                            <td class="p-3.5 text-slate-300 leading-snug">
+                                VIP settlements run immediately on <code>high</code> (&lt;200ms) without waiting behind slow PDFs.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-3.5">
+                                <div class="font-bold text-amber-300 text-sm flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-amber-950 border border-amber-800 text-amber-300 flex items-center justify-center text-[10px] font-mono font-bold">2</span>
+                                    <span>Queue Starvation</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    <strong class="text-amber-400">Problem:</strong> Fixed workers only check high-priority jobs, leaving low queues waiting forever.
+                                </div>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="font-mono font-semibold text-emerald-300">Wait-Time Auto-Balancing</div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    Measures queue wait times and shifts workers dynamically.
+                                </div>
+                            </td>
+                            <td class="p-3.5 text-slate-300 leading-snug">
+                                Horizon shifts workers (1–8 budget) to backlogged queues, preventing starved queues.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-3.5">
+                                <div class="font-bold text-purple-300 text-sm flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-purple-950 border border-purple-800 text-purple-300 flex items-center justify-center text-[10px] font-mono font-bold">3</span>
+                                    <span>Memory Crashes (OOM)</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    <strong class="text-purple-400">Problem:</strong> Querying 100,000 bulk records at once runs out of PHP RAM and crashes.
+                                </div>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="font-mono font-semibold text-emerald-300">Job Batch Chunking (Bus::batch)</div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    Splits massive bulk data into small, safe chunked jobs.
+                                </div>
+                            </td>
+                            <td class="p-3.5 text-slate-300 leading-snug">
+                                Chunks 100k records into tiny sub-jobs, keeping worker RAM safely under 30MB.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-3.5">
+                                <div class="font-bold text-blue-300 text-sm flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-blue-950 border border-blue-800 text-blue-300 flex items-center justify-center text-[10px] font-mono font-bold">4</span>
+                                    <span>Blind Retries &amp; Black Box</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    <strong class="text-blue-400">Problem:</strong> Retrying timed-out API jobs blindly without safety keys charges customers twice.
+                                </div>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="font-mono font-semibold text-emerald-300">Idempotency Keys + Telemetry UI</div>
+                                <div class="text-[11px] text-slate-400 mt-1 leading-snug">
+                                    Unique transaction keys + visual error inspection dashboard.
+                                </div>
+                            </td>
+                            <td class="p-3.5 text-slate-300 leading-snug">
+                                Safe 1-click retry guarantees zero double-billing, with real-time SLA alerts.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> This 1-to-1 matrix pairs each enterprise problem directly with Horizon's architectural solution and benefit. Because both the problem and solution are listed side-by-side, you can explain the whole architecture right here without flipping back to previous slides.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 6: SOLUTION 1 & 2 IN DEPTH
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Solutions 1 & 2">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">Solutions 1 &amp; 2</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">Tiered Queues &amp; Dynamic Auto-Balancing</h2>
+                <p class="text-sm text-slate-400 mt-2">Eliminating HoL blocking and queue starvation simultaneously.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-white text-base">1. Multi-Queue Isolation</h3>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950/80 border border-rose-800 text-rose-300 font-semibold">Solves Problem 1</span>
+                    </div>
+
+                    <div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-900/50 text-xs text-rose-300 leading-snug">
+                        <strong>The Problem:</strong> Slow 5-second compliance PDFs block fast, sub-second VIP payments in a single shared queue.
+                    </div>
+
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        In <code>config/horizon.php</code>, we configure supervisors to monitor isolated Redis queues:
+                    </p>
+                    <div class="text-[11px] font-mono bg-slate-950 p-2.5 rounded-lg text-emerald-400 border border-slate-800">
+                        'queue' => ['high', 'default', 'low'],<br>
+                        'balance' => 'auto',
+                    </div>
+                    <ul class="text-xs text-slate-400 space-y-1">
+                        <li>&bull; <strong class="text-rose-400">high:</strong> VIP post-auth settlements (&lt;200ms).</li>
+                        <li>&bull; <strong class="text-indigo-400">default:</strong> Emails, SMS, ERP syncs (~400ms).</li>
+                        <li>&bull; <strong class="text-amber-400">low:</strong> 500-page batch compliance PDFs (2s–5s).</li>
+                    </ul>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-white text-base">2. Wait-Time-Based Balancing</h3>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/80 border border-amber-800 text-amber-300 font-semibold">Solves Problem 2</span>
+                    </div>
+
+                    <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-900/50 text-xs text-amber-300 leading-snug">
+                        <strong>The Problem:</strong> Fixed workers stick only to high queues, leaving low queues starved of CPU cycles.
+                    </div>
+
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Instead of fixed worker counts, Horizon evaluates queue wait times every few seconds:
+                    </p>
+                    <div class="text-[11px] font-mono bg-slate-950 p-2.5 rounded-lg text-indigo-300 border border-slate-800">
+                        Wait Time = (Queue Size &times; Runtime) / Assigned Workers
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Workers automatically scale between <code class="text-emerald-400">minProcesses: 1</code> and <code class="text-indigo-400">maxProcesses: 8</code>, eliminating idle waste and preventing low-queue starvation.
+                    </p>
+                </div>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Explain how auto-balancing works within the supervisor bounds. When a spike hits high, workers shift to high. When high empties, workers balance back to low and default.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 7: SOLUTION 3 IN DEPTH (RAM OPTIMIZATION)
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Solution 3: RAM & Batches">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">Solution 3</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">RAM Optimization via Job Batching</h2>
+                <p class="text-sm text-slate-400 mt-2">Solving Out-Of-Memory crashes by chunking massive bulk workloads.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-white text-base">The Batch Chunking Pattern</h3>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950/80 border border-purple-800 text-purple-300 font-semibold">Solves Problem 3</span>
+                    </div>
+
+                    <div class="p-2.5 rounded-xl bg-purple-950/30 border border-purple-900/50 text-xs text-purple-300 leading-snug">
+                        <strong>The Problem:</strong> Querying 100,000 bulk records into PHP memory simultaneously triggers fatal Out-Of-Memory crashes.
+                    </div>
+
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Rather than loading 100,000 ledger records in one script, we stream and chunk them into 12 discrete batch jobs:
+                    </p>
+                    <div class="text-[11px] font-mono bg-slate-950 p-2.5 rounded-lg text-emerald-400 border border-slate-800">
+                        Bus::batch($chunks)<br>
+                        &nbsp;&nbsp;->name('Ledger Consolidation: Q4-2026')<br>
+                        &nbsp;&nbsp;->dispatch();
+                    </div>
+                    <p class="text-xs text-slate-400">
+                        Each PHP worker processes 250 records in milliseconds, frees its memory buffer, and stays under 30MB of RAM.
+                    </p>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+                    <h3 class="font-bold text-white text-base">Horizon's Batch Management Superpowers</h3>
+                    <ul class="text-xs text-slate-300 space-y-2.5 leading-relaxed">
+                        <li>&bull; <strong>Live Visual Progress Bar:</strong> Tracks real-time completion percentage (0% &rarr; 100%).</li>
+                        <li>&bull; <strong>Emergency 1-Click Cancel:</strong> Operators can cancel a runaway batch from Horizon UI; jobs verify <code>$this->batch()->cancelled()</code> and stop.</li>
+                        <li>&bull; <strong>Partial Failure Retries:</strong> If 1 chunk out of 12 fails, retry <em>only</em> that chunk without re-processing the 11 successful ones.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Emphasize how this directly addresses the user's focus on RAM protection. The Horizon "Batches" screen visualizes this live.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 8: SOLUTION 4 IN DEPTH (IDEMPOTENCY & SLA)
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Solution 4: Idempotency & Alerts">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">Solution 4</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">Idempotent Retries &amp; SLA Breach Telemetry</h2>
+                <p class="text-sm text-slate-400 mt-2">Solving blind retries and black-box operational blindspots.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-purple-400 uppercase">Idempotency Protection</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-950/80 border border-blue-800 text-blue-300 font-semibold">Solves Problem 4</span>
+                    </div>
+
+                    <div class="p-2.5 rounded-xl bg-blue-950/30 border border-blue-900/50 text-xs text-blue-300 leading-snug">
+                        <strong>The Problem:</strong> Retrying timed-out payment jobs blindly without idempotency keys risks charging customers twice.
+                    </div>
+
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        When third-party integrations (SAP, Stripe, Oracle) throw HTTP 503, Horizon records the full exception stack trace and serialized parameters.
+                    </p>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Every retriable job generates an <strong>Idempotency Key</strong> (<code>idemp:c7b9...</code>). Clicking "Retry" in Horizon is guaranteed safe—the remote API will never duplicate transactions.
+                    </p>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-rose-400 uppercase">SLA Threshold Alerts</span>
+                        <span class="text-xs text-slate-500 font-mono">LongWaitDetected</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Horizon monitors wait-time thresholds defined in <code>config/horizon.php</code> (e.g. <code>high => 5s</code>, <code>default => 15s</code>).
+                    </p>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        When an SLA is breached, Horizon dispatches <code>LongWaitDetected</code> events, which applications pipe to Slack, PagerDuty, or OpsGenie for automated on-call response.
+                    </p>
+                </div>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Highlight that 1-click retry is safe because of idempotency keys, and black-box monitoring is replaced with live SLA alerts.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 9: EXTRA ENTERPRISE FEATURES
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Extra Features">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Part 3: Extra Features</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">High-Value Enterprise Capabilities</h2>
+                <p class="text-sm text-slate-400 mt-2">Additional Horizon features that elevate enterprise production operations.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-2">
+                    <div class="text-xl">🏷️</div>
+                    <h3 class="font-bold text-white text-sm">Tagged Multi-Tenant Search</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Jobs implement <code>tags()</code> (e.g. <code>tenant:JP_Morgan</code>). Horizon indexes tags in Redis in real time for instant customer support searches without querying primary SQL databases.
+                    </p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-2">
+                    <div class="text-xl">🔇</div>
+                    <h3 class="font-bold text-white text-sm">Silenced Jobs Filtering</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        High-frequency heartbeat jobs or cache refreshes can be marked <code>'silenced'</code> in <code>horizon.php</code>, preventing log noise so operators focus only on critical business jobs.
+                    </p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-2">
+                    <div class="text-xl">🔄</div>
+                    <h3 class="font-bold text-white text-sm">Zero-Downtime Deployment</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Running <code>php artisan horizon:terminate</code> during CI/CD gracefully finishes currently executing jobs before smoothly restarting workers on the new release.
+                    </p>
+                </div>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Walk through the three extra features: Tagged search saves hours of support time; silenced jobs prevent dashboard pollution; graceful termination prevents lost transactions during code deployments.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 10: QUEUE DRIVER TRADE-OFFS
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-6 w-full text-left" data-title="Driver Trade-offs">
+            <div>
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">Architecture Decision Record</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">Queue Driver Decision Matrix</h2>
+                <p class="text-sm text-slate-400 mt-2">Every queue backend has operational trade-offs—no single driver fits every system.</p>
+            </div>
+
+            <div class="overflow-x-auto pt-2">
+                <table class="w-full text-left text-xs border border-slate-800 rounded-xl overflow-hidden">
+                    <thead class="bg-slate-900 text-slate-300 font-semibold uppercase text-[11px] tracking-wider border-b border-slate-800">
+                        <tr>
+                            <th class="p-4">Queue Driver</th>
+                            <th class="p-4">Appropriate Situation</th>
+                            <th class="p-4">Operational Trade-off</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80 bg-slate-950/60">
+                        <tr>
+                            <td class="p-4 font-mono font-semibold text-slate-200">Sync</td>
+                            <td class="p-4 text-slate-300">Trivial tasks; local debugging; tasks that must run in the HTTP cycle.</td>
+                            <td class="p-4 text-rose-300">Blocks HTTP response; unacceptable for web UX under load.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-4 font-mono font-semibold text-emerald-400">Database</td>
+                            <td class="p-4 text-slate-300">Low-to-moderate workloads; simpler infrastructure; transactional outbox consistency.</td>
+                            <td class="p-4 text-amber-300">Heavy database polling; lock contention; lower throughput ceiling.</td>
+                        </tr>
+                        <tr>
+                            <td class="p-4 font-mono font-semibold text-indigo-400">Redis + Horizon</td>
+                            <td class="p-4 text-slate-300">High-throughput enterprise workloads requiring sub-millisecond latency &amp; auto-balancing.</td>
+                            <td class="p-4 text-slate-400">In-memory data store; requires memory policies &amp; persistence planning (AOF/RDB).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Highlight engineering maturity here: Redis isn't universally better in 100% of cases—database queues are ideal when you need database transactions. But Redis + Horizon is the premier choice for throughput and real-time observability.
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 11: SUMMARY OF ARCHITECTURE
+             ========================================== -->
+        <section class="slide flex-col justify-center space-y-5 w-full text-left" data-title="Summary of Architecture">
+            <div class="text-center sm:text-left">
+                <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Architecture Recap</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">Summary of Architecture</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                    A complete recap of the 4 enterprise problems, Horizon solutions, and extra capabilities.
+                </p>
+            </div>
+
+            <!-- The 3 Core Pillars: Problems, Horizon Solutions, Extra Features -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                <!-- 1. The Problems We Have -->
+                <div class="p-5 rounded-2xl bg-slate-900/60 border border-rose-900/40 space-y-3 hover:border-rose-700/60 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">⚠️</span>
+                        <h3 class="font-bold text-rose-300 text-sm sm:text-base">1. The Problems We Have</h3>
+                    </div>
+                    <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
+                        <li>
+                            <strong class="text-white">Head-of-Line Blocking:</strong> Heavy 5s PDF jobs block instant sub-second VIP payments in a single line.
+                        </li>
+                        <li>
+                            <strong class="text-white">Queue Starvation:</strong> Rigid workers focus only on high queues, leaving low queues waiting forever.
+                        </li>
+                        <li>
+                            <strong class="text-white">RAM Crashes (OOM):</strong> Loading 100k bulk records at once crashes PHP server memory.
+                        </li>
+                        <li>
+                            <strong class="text-white">Blind Retries:</strong> Retrying timed-out API calls without safety keys causes double billing.
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 2. The Solutions Horizon Provides -->
+                <div class="p-5 rounded-2xl bg-slate-900/60 border border-emerald-900/40 space-y-3 hover:border-emerald-700/60 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">⚡</span>
+                        <h3 class="font-bold text-emerald-300 text-sm sm:text-base">2. Horizon Solutions</h3>
+                    </div>
+                    <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
+                        <li>
+                            <strong class="text-white">Multi-Queue Isolation:</strong> Separates work into <code>high</code>, <code>default</code>, and <code>low</code> Redis queues.
+                        </li>
+                        <li>
+                            <strong class="text-white">Auto-Balancing:</strong> Dynamically shifts worker processes (1–8 budget) to backlogged queues.
+                        </li>
+                        <li>
+                            <strong class="text-white">Job Batch Chunking:</strong> <code>Bus::batch()</code> chunks bulk work into sub-jobs, keeping RAM &lt; 30MB.
+                        </li>
+                        <li>
+                            <strong class="text-white">Idempotency Keys:</strong> Unique transaction keys guarantee zero duplicate charges on 1-click retry.
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 3. Extra Features -->
+                <div class="p-5 rounded-2xl bg-slate-900/60 border border-indigo-900/40 space-y-3 hover:border-indigo-700/60 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">✨</span>
+                        <h3 class="font-bold text-indigo-300 text-sm sm:text-base">3. Extra Features</h3>
+                    </div>
+                    <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
+                        <li>
+                            <strong class="text-white">Tagged Search:</strong> Instant real-time customer search without querying the SQL database.
+                        </li>
+                        <li>
+                            <strong class="text-white">Silenced Jobs:</strong> Filters high-frequency heartbeat noise out of the dashboard view.
+                        </li>
+                        <li>
+                            <strong class="text-white">Zero-Downtime Deploys:</strong> <code>horizon:terminate</code> finishes executing jobs safely before restarting.
+                        </li>
+                        <li>
+                            <strong class="text-white">SLA Alerts:</strong> Dispatches <code>LongWaitDetected</code> events directly to Slack and PagerDuty.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-2 text-center text-xs text-indigo-400/90 font-mono">
+                Next: Hands-On Live System Demonstration &rarr;
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Summarize the full journey for Mr. Hezha. Walk through the 3 pillars: 1) The 4 problems that break default queues, 2) The exact engineered solutions Horizon provides, and 3) The extra enterprise capabilities. Then transition: "And now, let's see all of this in action in our live running application!"
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SLIDE 12: SEEING THE SYSTEM IN ACTION (LIVE DEMO & CONCLUSION)
+             ========================================== -->
+        <section class="slide flex-col items-center justify-center space-y-6 w-full text-center" data-title="System in Action">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-700/50 text-emerald-300 text-xs font-semibold">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                Part 4: Seeing the System in Action
+            </div>
+
+            <div class="space-y-2 max-w-2xl">
+                <h2 class="text-3xl sm:text-5xl font-extrabold text-white">Live System Demonstration</h2>
+                <p class="text-xs sm:text-sm text-slate-400">
+                    Switching to our running application to observe each problem, Horizon solution, and silenced jobs in real time.
+                </p>
+            </div>
+
+            <!-- Demo Hub & Horizon Dashboard Buttons -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-md pt-1">
+                <a href="http://127.0.0.1:8000" target="_blank" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 border border-slate-700 hover:border-indigo-500 text-sm font-semibold text-white transition flex items-center justify-center gap-2 shadow-sm">
+                    <span>1. Open Demo Hub</span>
+                    <span>&rarr;</span>
+                </a>
+
+                <a href="http://127.0.0.1:8000/horizon" target="_blank" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+                    <span>2. Open Horizon Dashboard</span>
+                    <span>↗</span>
+                </a>
+            </div>
+
+            <!-- Demo Checklist -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs text-left max-w-3xl w-full pt-2 font-mono text-slate-400">
+                <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 text-center sm:text-left">1. VIP Priority Isolation</div>
+                <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 text-center sm:text-left">2. 50-Job Auto-Balancing</div>
+                <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 text-center sm:text-left">3. RAM-Safe Chunked Batch</div>
+                <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 text-center sm:text-left">4. Idempotent ERP Retry</div>
+                <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 text-center sm:text-left col-span-2 sm:col-span-1">5. Silenced Heartbeats</div>
+            </div>
+
+            <!-- Academic Presenters & Supervisor Sign-off -->
+            <div class="pt-4 border-t border-slate-800 max-w-xl w-full flex items-center justify-between text-xs text-slate-400">
+                <div>Presenters: <strong>Farmaan Othman, Jwamer Nizam, Payam Yousif</strong></div>
+                <div>Supervisor: <strong class="text-indigo-400">Mr. Hezha</strong></div>
+            </div>
+
+            <div class="text-base sm:text-lg font-bold text-white">
+                Thank You &bull; Questions &amp; Discussion
+            </div>
+
+            <div class="speaker-notes hidden">
+                <strong>Speaker Notes:</strong> Switch to the browser tabs! 
+                Step 1: On Demo Hub, click "VIP Settlement" and show sub-second execution on high queue in Horizon.
+                Step 2: Click "Traffic Surge" and show Horizon auto-balancer dynamically shifting workers live.
+                Step 3: Click "Chunked Job Batch" and open Horizon > Batches to show the 100% progress bar.
+                Step 4: Click "ERP Failure" and open Horizon > Failed Jobs to show the idempotency key and test 1-click retry!
+                Step 5: Click "Test Silenced Jobs" and show Horizon > Silenced Jobs.
+                Finally, thank supervisor Mr. Hezha and open the floor for discussion and technical questions.
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Speaker Notes Panel (Toggle with 'S') -->
+    <div id="speaker-notes-panel" class="hidden w-full max-w-6xl mx-auto px-8 py-3 bg-amber-950/80 border-t border-amber-700/50 text-amber-200 text-xs font-sans transition-all z-20">
+        <div class="flex items-center justify-between font-semibold mb-1">
+            <span>🎙️ SPEAKER NOTES / SCRIPT (Press 'S' to hide)</span>
+            <span class="text-[11px] font-normal opacity-80">Visible only to presenter</span>
+        </div>
+        <p id="speaker-notes-content" class="leading-relaxed"></p>
+    </div>
+
+    <!-- Bottom Footer / Key Nav Bar -->
+    <footer class="w-full px-8 py-4 border-t border-slate-800/60 bg-slate-950/40 backdrop-blur flex items-center justify-between text-xs text-slate-500 z-20">
+        <div class="flex items-center gap-2">
+            <span>Farmaan Othman, Jwamer Nizam, Payam Yousif</span>
+            <span>&bull;</span>
+            <span>Supervisor: <span class="text-slate-400">Mr. Hezha</span></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="prevSlide()" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">&larr; Prev</button>
+            <button onclick="nextSlide()" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Next &rarr;</button>
+        </div>
+    </footer>
+
+    <!-- Presentation Engine Script -->
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+
+        function updateSlide() {
+            slides.forEach((slide, index) => {
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+
+            // Update counter
+            const slideNum = (currentSlide + 1).toString().padStart(2, '0');
+            const totalNum = totalSlides.toString().padStart(2, '0');
+            document.getElementById('slide-counter').textContent = `${slideNum} / ${totalNum}`;
+
+            // Update speaker notes
+            const activeSlide = slides[currentSlide];
+            const notesEl = activeSlide.querySelector('.speaker-notes');
+            const notesPanel = document.getElementById('speaker-notes-panel');
+            const notesContent = document.getElementById('speaker-notes-content');
+
+            if (notesEl) {
+                notesContent.innerHTML = notesEl.innerHTML;
+            } else {
+                notesContent.textContent = "No notes for this slide.";
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        function toggleSpeakerNotes() {
+            const panel = document.getElementById('speaker-notes-panel');
+            const btn = document.getElementById('notes-btn-text');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                btn.textContent = 'Hide Notes [S]';
+            } else {
+                panel.classList.add('hidden');
+                btn.textContent = 'Notes [S]';
+            }
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                toggleSpeakerNotes();
+            } else if (e.key.toLowerCase() === 'f') {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            }
+        });
+
+        // Initialize
+        updateSlide();
+    </script>
+</body>
+</html>

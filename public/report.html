@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Report: Enterprise Asynchronous Architecture | Laravel Horizon & Redis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #cbd5e1;
+            font-family: 'Lora', Georgia, serif;
+            color: #1e293b;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .page {
+            width: 210mm;
+            height: 297mm;
+            box-sizing: border-box;
+            padding: 22mm 20mm 18mm 20mm;
+            margin: 10mm auto;
+            background: #ffffff;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            position: relative;
+            page-break-after: always;
+            break-after: page;
+            overflow: hidden;
+            display: flex;
+            flex-col;
+            justify-content: space-between;
+        }
+        @media print {
+            body {
+                background: none;
+            }
+            .page {
+                margin: 0;
+                box-shadow: none;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        .font-sans-ui { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+        h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body>
+
+    <!-- Print Floating Action Bar (hidden when printing) -->
+    <div class="no-print fixed top-5 right-5 z-50 flex items-center gap-3 bg-slate-900/90 backdrop-blur p-3 rounded-2xl shadow-xl border border-slate-700 text-xs font-sans-ui text-white">
+        <span>Academic Report (6 Pages)</span>
+        <button onclick="window.print()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-semibold shadow-md transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span>Print / Save as PDF</span>
+        </button>
+        <a href="http://127.0.0.1:8000/presentation.html" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl border border-slate-600">Slides &rarr;</a>
+    </div>
+
+    <!-- ==========================================================================
+         PAGE 1: FORMAL TRANSMITTAL COVER PAGE
+         ========================================================================== -->
+    <div class="page flex flex-col justify-between">
+        <!-- Top Institutional Header -->
+        <div>
+            <div class="border-b-2 border-slate-900 pb-4 flex items-center justify-between">
+                <div>
+                    <div class="font-sans-ui text-xs font-extrabold uppercase tracking-widest text-slate-500">Academic Seminar Report</div>
+                    <div class="font-sans-ui text-sm font-bold text-slate-900">Faculty of Computer Science &amp; Engineering</div>
+                    <div class="font-sans-ui text-xs text-slate-600">Department of Information Systems Architecture (ISA)</div>
+                </div>
+                <div class="text-right font-sans-ui">
+                    <span class="inline-block px-3 py-1 rounded bg-slate-100 border border-slate-300 font-mono-code text-[11px] font-bold text-slate-700">COURSE: ISA-701</span>
+                    <div class="text-[11px] text-slate-500 mt-1">Academic Year 2026</div>
+                </div>
+            </div>
+
+            <!-- Title & Topic Block -->
+            <div class="mt-14 space-y-4">
+                <span class="font-sans-ui inline-block px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 uppercase tracking-wider">
+                    Technical Research &amp; Architectural Report
+                </span>
+                <h1 class="text-4xl font-extrabold text-slate-950 leading-tight tracking-tight uppercase">
+                    Laravel Horizon
+                </h1>
+                <p class="text-base text-slate-700 italic leading-relaxed">
+                    Enterprise Queue Orchestration, Dynamic Auto-Balancing, and Observability with Redis.
+                </p>
+            </div>
+
+            <!-- Metadata Table -->
+            <div class="mt-10 grid grid-cols-2 gap-4 font-sans-ui border border-slate-200 rounded-xl p-5 bg-slate-50/70">
+                <div class="space-y-1">
+                    <div class="text-[11px] uppercase tracking-wider font-bold text-slate-500">Student Presenters &amp; Authors</div>
+                    <div class="text-sm font-bold text-slate-900">1. Farmaan Othman</div>
+                    <div class="text-sm font-bold text-slate-900">2. Jwamer Nizam</div>
+                    <div class="text-sm font-bold text-slate-900">3. Payam Yousif</div>
+                </div>
+                <div class="space-y-1 border-l border-slate-200 pl-4">
+                    <div class="text-[11px] uppercase tracking-wider font-bold text-slate-500">Academic Supervisor</div>
+                    <div class="text-base font-extrabold text-indigo-800">Mr. Hezha</div>
+                    <div class="text-xs text-slate-600">Senior Lecturer &amp; Systems Architect</div>
+                    <div class="text-[11px] text-slate-500 mt-1">Subject: Information Systems Architecture</div>
+                </div>
+            </div>
+
+            <!-- Executive Summary Abstract -->
+            <div class="mt-8 space-y-2">
+                <h3 class="font-sans-ui text-xs font-bold uppercase tracking-wider text-slate-800">Executive Abstract</h3>
+                <p class="text-xs leading-relaxed text-slate-700 text-justify">
+                    In modern enterprise software engineering, asynchronous queue infrastructure serves as the central circulatory system for decoupling mission-critical synchronous HTTP requests from latency-heavy downstream processes. Traditional, naive queue implementations suffer from systemic bottlenecks, including Head-of-Line (HoL) blocking, queue starvation, memory exhaustion (OOM), and dangerous non-idempotent retry loops. This report investigates the architecture of Redis as an in-memory atomic message broker combined with Laravel Horizon as an intelligent supervisory orchestrator. Through empirical scenario modeling, we evaluate how multi-queue segregation, wait-time-based auto-balancing, and job batch chunking eliminate these enterprise failures while upholding strict Service Level Agreements (SLAs).
+                </p>
+            </div>
+        </div>
+
+        <!-- Document Sign-off Footer -->
+        <div class="border-t border-slate-300 pt-3 flex items-center justify-between font-sans-ui text-[11px] text-slate-500">
+            <span>ISA Seminar Technical Report</span>
+            <span>Date: November 2026</span>
+            <span>Page 1 of 6</span>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         PAGE 2: DETAILED PAGE 1 — THE ENTERPRISE PROBLEM LANDSCAPE
+         ========================================================================== -->
+    <div class="page flex flex-col justify-between">
+        <div>
+            <!-- Running Header -->
+            <div class="border-b border-slate-200 pb-2 mb-6 flex items-center justify-between font-sans-ui text-[11px] text-slate-500 uppercase tracking-wider">
+                <span>Section 1: Enterprise Problem Landscape</span>
+                <span>ISA Seminar &bull; Laravel Horizon &amp; Redis</span>
+            </div>
+
+            <h2 class="text-xl font-bold text-slate-900 mb-1">1. The Architectural Failure of Naive Queues</h2>
+            <p class="text-xs text-slate-600 mb-5">An analysis of the systemic bottlenecks that cripple enterprise background processing.</p>
+
+            <!-- 1.1 Heterogeneous Workloads -->
+            <div class="space-y-4 text-xs leading-relaxed text-slate-800 text-justify">
+                <h3 class="font-bold text-sm text-slate-900">1.1 The Challenge of Workload Heterogeneity</h3>
+                <p>
+                    Enterprise applications must concurrently ingest and process tasks with drastically divergent computational profiles. A modern financial enterprise system routinely handles:
+                </p>
+                <div class="grid grid-cols-3 gap-3 my-2 font-sans-ui text-[11px]">
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                        <strong class="text-indigo-900 block mb-1">VIP Settlements</strong>
+                        Post-auth bank ledger writes and fraud telemetry. Execution target: <span class="font-semibold text-rose-600">&lt;200ms</span>.
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                        <strong class="text-indigo-900 block mb-1">Customer Notifications</strong>
+                        Transactional invoices, SMS 2FA codes, and webhooks. Execution target: <span class="font-semibold text-indigo-600">~400ms</span>.
+                    </div>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                        <strong class="text-indigo-900 block mb-1">Compliance Audits</strong>
+                        500-page monthly tax ledger rendering and PDF compilation. Execution target: <span class="font-semibold text-amber-600">2s – 10s</span>.
+                    </div>
+                </div>
+                <p>
+                    When software engineers dump these contrasting workloads into a single shared FIFO queue, two primary architectural failure modes occur: <strong>Head-of-Line Blocking</strong> and <strong>Queue Starvation</strong>.
+                </p>
+
+                <!-- 1.2 Head-of-Line Blocking -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">1.2 Head-of-Line (HoL) Blocking</h3>
+                <p>
+                    In a single first-in, first-out (FIFO) queue, jobs are processed in the strict order of arrival. If a scheduled cron job or billing cycle pushes <strong>2,000 regulatory compliance PDFs</strong> at 5:00 PM, each taking 3 seconds of CPU rendering time, the total queue clearance time is:
+                </p>
+                <div class="p-3 bg-slate-100 rounded-lg font-mono-code text-[11px] text-center my-2 border border-slate-300">
+                    Total Queue Transit Latency = 2,000 jobs &times; 3.0s = 6,000 seconds (1 Hour, 40 Minutes)
+                </div>
+                <p>
+                    Any high-priority VIP customer payment receipt dispatched at 5:01 PM is forced to wait over an hour and a half behind bulk PDFs. This severe violation of enterprise Service Level Agreements (SLAs) occurs despite the VIP payment code taking only 150 milliseconds to execute.
+                </p>
+
+                <!-- 1.3 Queue Starvation -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">1.3 Queue Starvation &amp; The Rigid Worker Fallacy</h3>
+                <p>
+                    A naive attempt to fix HoL blocking is separating queues into priorities (e.g. <code>high</code> and <code>low</code>) using standard CLI worker daemons (<code>php artisan queue:work --queue=high,low</code>). Under this mechanism, workers poll <code>high</code> first and only evaluate <code>low</code> when <code>high</code> is completely empty. Under sustained daytime traffic, the <code>low</code> queue receives <strong>zero CPU cycles</strong>, causing permanent backlog buildup (Queue Starvation). Conversely, assigning dedicated static workers to each queue leads to severe CPU/RAM waste when queues are intermittently idle.
+                </p>
+            </div>
+        </div>
+
+        <!-- Running Footer -->
+        <div class="border-t border-slate-300 pt-3 flex items-center justify-between font-sans-ui text-[11px] text-slate-500">
+            <span>Department of ISA &bull; Supervisor: Mr. Hezha</span>
+            <span>Section 1: Enterprise Problem Landscape</span>
+            <span>Page 2 of 6</span>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         PAGE 3: DETAILED PAGE 2 — THE ARCHITECTURAL SOLUTION & CORE ENGINE
+         ========================================================================== -->
+    <div class="page flex flex-col justify-between">
+        <div>
+            <!-- Running Header -->
+            <div class="border-b border-slate-200 pb-2 mb-6 flex items-center justify-between font-sans-ui text-[11px] text-slate-500 uppercase tracking-wider">
+                <span>Section 2: Architecture &amp; Auto-Balancing</span>
+                <span>ISA Seminar &bull; Laravel Horizon &amp; Redis</span>
+            </div>
+
+            <h2 class="text-xl font-bold text-slate-900 mb-1">2. Architecture: In-Memory Broker &amp; Horizon Engine</h2>
+            <p class="text-xs text-slate-600 mb-5">Decoupling asynchronous execution with Redis and intelligent supervisor auto-balancing.</p>
+
+            <div class="space-y-4 text-xs leading-relaxed text-slate-800 text-justify">
+                <!-- 2.1 The In-Memory Foundation: Redis -->
+                <h3 class="font-bold text-sm text-slate-900">2.1 The In-Memory Foundation: Redis</h3>
+                <p>
+                    Enterprise queue backends demand atomic throughput. Relational databases (MySQL/PostgreSQL) suffer table contention and row lock serialization under high write loads. <strong>Redis</strong> provides an ideal in-memory queue data store:
+                </p>
+                <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                    <li><strong>Atomic O(1) Operations:</strong> Rapid queue ingestion via <code>LPUSH</code> and worker consumption via <code>RPOP</code> or blocking <code>BRPOP</code> with sub-millisecond network roundtrips.</li>
+                    <li><strong>Lua Scripting:</strong> Horizon utilizes custom atomic Lua scripts (e.g. <code>updateMetrics</code>) to calculate moving averages of throughput and runtime directly on the Redis engine.</li>
+                    <li><strong>Asynchronous Persistence:</strong> Redis snapshots state via Append-Only File (AOF) and Redis Database (RDB) formats without blocking in-memory pipeline throughput.</li>
+                </ul>
+
+                <!-- 2.2 Laravel Horizon Architecture -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">2.2 The Laravel Horizon Supervisory Layer</h3>
+                <p>
+                    Laravel Horizon operates as a master control plane governing Redis queues. In Linux production environments, an OS-level daemon (<code>supervisord</code> or systemd) maintains the primary <code>php artisan horizon</code> process, which provisions and oversees internal supervisor pools configured in <code>config/horizon.php</code>.
+                </p>
+
+                <!-- 2.3 Dynamic Wait-Time Auto-Balancing -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">2.3 Dynamic Wait-Time Auto-Balancing (Within Supervisor Bounds)</h3>
+                <p>
+                    Rather than relying on static worker thread counts, Horizon introduces the <strong><code>auto</code> balancing strategy</strong>. Horizon continuously calculates the estimated time required to clear each queue:
+                </p>
+                <div class="p-3 bg-slate-100 rounded-lg font-mono-code text-[11px] text-center my-2 border border-slate-300">
+                    Estimated Wait Time = (Current Pending Backlog &times; Average Job Runtime) &divide; Assigned Worker Count
+                </div>
+                <p>
+                    When a sudden surge hits the <code>high</code> queue, Horizon dynamically reallocates worker processes from idle queues to the backlogged queue. Crucially, this autoscaling is bounded by supervisor parameters:
+                </p>
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg font-mono-code text-[11px] text-slate-800 space-y-0.5">
+                    <div>'supervisor-enterprise' => [</div>
+                    <div class="pl-4">'queue' => ['high', 'default', 'low'],</div>
+                    <div class="pl-4">'balance' => 'auto',</div>
+                    <div class="pl-4">'minProcesses' => 1, &nbsp;<span class="text-slate-500">// Guarantees zero-starvation floor</span></div>
+                    <div class="pl-4">'maxProcesses' => 8, &nbsp;<span class="text-slate-500">// Protects server RAM &amp; CPU ceiling</span></div>
+                    <div>]</div>
+                </div>
+                <p>
+                    This mathematically prevents Queue Starvation on lower tiers while guaranteeing that mission-critical high-priority tasks receive immediate computational capacity.
+                </p>
+            </div>
+        </div>
+
+        <!-- Running Footer -->
+        <div class="border-t border-slate-300 pt-3 flex items-center justify-between font-sans-ui text-[11px] text-slate-500">
+            <span>Department of ISA &bull; Supervisor: Mr. Hezha</span>
+            <span>Section 2: Architecture &amp; Auto-Balancing</span>
+            <span>Page 3 of 6</span>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         PAGE 4: DETAILED PAGE 3 — MEMORY CONSERVATION & FAULT TOLERANCE
+         ========================================================================== -->
+    <div class="page flex flex-col justify-between">
+        <div>
+            <!-- Running Header -->
+            <div class="border-b border-slate-200 pb-2 mb-6 flex items-center justify-between font-sans-ui text-[11px] text-slate-500 uppercase tracking-wider">
+                <span>Section 3: Memory Conservation &amp; Fault Tolerance</span>
+                <span>ISA Seminar &bull; Laravel Horizon &amp; Redis</span>
+            </div>
+
+            <h2 class="text-xl font-bold text-slate-900 mb-1">3. Memory Conservation &amp; Fault-Tolerant Retries</h2>
+            <p class="text-xs text-slate-600 mb-5">Preventing fatal Out-Of-Memory crashes and eliminating duplicate billing risks.</p>
+
+            <div class="space-y-4 text-xs leading-relaxed text-slate-800 text-justify">
+                <!-- 3.1 RAM Optimization via Job Batching -->
+                <h3 class="font-bold text-sm text-slate-900">3.1 Memory (RAM) Optimization via Job Batching</h3>
+                <p>
+                    A critical hazard in enterprise batch processing (e.g. month-end payroll or ledger reconciliation) is memory exhaustion. Querying 100,000 Eloquent models inside a single monolithic job exceeds PHP's memory ceiling, resulting in a fatal process termination:
+                </p>
+                <div class="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 font-mono-code text-[11px] rounded text-center my-1.5">
+                    Fatal Error: Allowed memory size of 134,217,728 bytes exhausted
+                </div>
+                <p>
+                    To enforce strict memory safety, the architecture adopts the <strong>Job Batching Pattern (<code>Bus::batch</code>)</strong>. Large datasets are chunked into discrete, lightweight jobs (e.g. 12 jobs of 250 records each):
+                </p>
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg font-mono-code text-[11px] text-slate-800 space-y-0.5">
+                    <div>Bus::batch($chunks)</div>
+                    <div class="pl-4">->name('Monthly Ledger Consolidation: Q4-2026')</div>
+                    <div class="pl-4">->onQueue('default')</div>
+                    <div class="pl-4">->dispatch();</div>
+                </div>
+                <p>
+                    Each worker executes a small chunk, releases RAM buffers via PHP garbage collection, and completes in milliseconds. Horizon tracks the entire batch lifecycle via an atomic Redis progress bar, provides graceful one-click batch cancellation (<code>$this->batch()->cancelled()</code>), and allows retrying failed chunks individually.
+                </p>
+
+                <!-- 3.2 Idempotency on Retries -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">3.2 The Retry Trap &amp; Mandatory Idempotency Keys</h3>
+                <p>
+                    Enterprise queues frequently interact with external third-party endpoints (SAP S/4HANA, Stripe, Salesforce). Network blips during API communication create the dangerous <strong>"Dual-State Timeout"</strong>:
+                </p>
+                <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-[11px] my-1.5 space-y-1">
+                    <div><strong>Phase 1:</strong> Worker transmits payment capture request &rarr; Remote API charges customer $1,000.</div>
+                    <div><strong>Phase 2:</strong> Network socket drops before HTTP 200 arrives &rarr; Laravel marks job as "Failed (HTTP 503 Timeout)".</div>
+                    <div><strong>Phase 3:</strong> Operator blindly clicks "Retry" in Horizon &rarr; <span class="font-bold text-rose-700">Customer charged twice!</span></div>
+                </div>
+                <p>
+                    To guarantee safety, every job interacting with external systems implements a deterministic <strong>Idempotency Key</strong> (e.g. <code>idemp:c7b9418a</code>). Remote APIs verify this key to reject duplicate side-effects. Horizon indexes this key directly in the UI for transparent operational inspection.
+                </p>
+
+                <!-- 3.3 SLA Alerting -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">3.3 Real-Time SLA Monitoring &amp; Event-Driven Alerting</h3>
+                <p>
+                    Rather than operating as a passive dashboard, Horizon calculates real-time wait times against predefined SLA thresholds configured in <code>config/horizon.php</code> (e.g. <code>high => 5s</code>). When a threshold is breached, Horizon dispatches a <code>LongWaitDetected</code> event, enabling automated incident routing to Slack, PagerDuty, or OpsGenie.
+                </p>
+            </div>
+        </div>
+
+        <!-- Running Footer -->
+        <div class="border-t border-slate-300 pt-3 flex items-center justify-between font-sans-ui text-[11px] text-slate-500">
+            <span>Department of ISA &bull; Supervisor: Mr. Hezha</span>
+            <span>Section 3: Memory Conservation &amp; Fault Tolerance</span>
+            <span>Page 4 of 6</span>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         PAGE 5: DETAILED PAGE 4 — OPERATIONAL EXCELLENCE & TRADE-OFFS
+         ========================================================================== -->
+    <div class="page flex flex-col justify-between">
+        <div>
+            <!-- Running Header -->
+            <div class="border-b border-slate-200 pb-2 mb-6 flex items-center justify-between font-sans-ui text-[11px] text-slate-500 uppercase tracking-wider">
+                <span>Section 4: Operability &amp; Driver Decision Matrix</span>
+                <span>ISA Seminar &bull; Laravel Horizon &amp; Redis</span>
+            </div>
+
+            <h2 class="text-xl font-bold text-slate-900 mb-1">4. Operational Observability &amp; Driver Matrix</h2>
+            <p class="text-xs text-slate-600 mb-5">Telemetry, zero-downtime deployment, and the architectural queue driver decision matrix.</p>
+
+            <div class="space-y-4 text-xs leading-relaxed text-slate-800 text-justify">
+                <!-- 4.1 Tagged Multi-Tenant Telemetry -->
+                <h3 class="font-bold text-sm text-slate-900">4.1 Tagged Multi-Tenant Telemetry</h3>
+                <p>
+                    In multi-tenant SaaS environments, operational support teams must track individual client workloads without running expensive SQL queries across billions of rows. Horizon introduces <strong>Job Tagging</strong>:
+                </p>
+                <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg font-mono-code text-[11px] text-slate-800">
+                    public function tags(): array { return ['payment', 'tenant:' . $this->tenantId, 'idemp:' . $this->key]; }
+                </div>
+                <p>
+                    Horizon writes these tags into Redis sets in real time. Operations engineers can search <code>tenant:JP_Morgan</code> in the dashboard to review all recent, completed, or failed jobs for that enterprise client with instantaneous sub-millisecond retrieval.
+                </p>
+
+                <!-- 4.2 Zero-Downtime Deployment -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">4.2 Zero-Downtime Deployments &amp; Silenced Jobs</h3>
+                <p>
+                    During production software deployments, abruptly terminating worker processes causes in-flight jobs to be dropped. Horizon integrates with CI/CD deployment pipelines via <code>php artisan horizon:terminate</code>. Master supervisors gracefully instruct workers to complete their current job, exit cleanly, and allow Linux <code>supervisord</code> to spawn new workers loading the freshly deployed codebase.
+                </p>
+
+                <!-- 4.3 Architecture Decision Record -->
+                <h3 class="font-bold text-sm text-slate-900 mt-4">4.3 Architectural Decision Record (ADR): Queue Driver Evaluation</h3>
+                <p>
+                    A mature architectural evaluation acknowledges that no single queue backend is universally superior for all scenarios. The matrix below contrasts the three primary queue drivers:
+                </p>
+                <div class="overflow-x-auto my-2">
+                    <table class="w-full text-left text-[11px] border border-slate-300 rounded font-sans-ui">
+                        <thead class="bg-slate-100 font-bold border-b border-slate-300 text-slate-900">
+                            <tr>
+                                <th class="p-2.5">Queue Driver</th>
+                                <th class="p-2.5">Optimal Scenario</th>
+                                <th class="p-2.5">Key Advantage</th>
+                                <th class="p-2.5">Architectural Trade-Off</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 text-slate-700">
+                            <tr>
+                                <td class="p-2.5 font-bold font-mono-code text-slate-900">Sync</td>
+                                <td class="p-2.5">Local testing; trivial shell tasks.</td>
+                                <td class="p-2.5">Zero infrastructure requirements.</td>
+                                <td class="p-2.5 text-rose-700">Blocks HTTP request thread; kills web scalability.</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 font-bold font-mono-code text-indigo-900">Database</td>
+                                <td class="p-2.5">Moderate throughput; single server stacks.</td>
+                                <td class="p-2.5">ACID Transactional Outbox (rolls back queue if DB rolls back).</td>
+                                <td class="p-2.5 text-amber-700">Heavy table polling; row lock contention at high volume.</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 font-bold font-mono-code text-emerald-900">Redis + Horizon</td>
+                                <td class="p-2.5">High-throughput enterprise workloads with SLAs.</td>
+                                <td class="p-2.5">Sub-millisecond speed; auto-balancing; live telemetry dashboard.</td>
+                                <td class="p-2.5 text-slate-600">Requires Redis memory monitoring &amp; persistence ops.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Running Footer -->
+        <div class="border-t border-slate-300 pt-3 flex items-center justify-between font-sans-ui text-[11px] text-slate-500">
+            <span>Department of ISA &bull; Supervisor: Mr. Hezha</span>
+            <span>Section 4: Operability &amp; Driver Decision Matrix</span>
+            <span>Page 5 of 6</span>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         PAGE 6: DETAILED PAGE 5 & 6 — CONCLUSION & OFFICIAL REFERENCES
+         ========================================================================== -->
+    <div class="page flex flex-col justify-between">
+        <div>
+            <!-- Running Header -->
+            <div class="border-b border-slate-200 pb-2 mb-6 flex items-center justify-between font-sans-ui text-[11px] text-slate-500 uppercase tracking-wider">
+                <span>Section 5: Conclusion &amp; Official References</span>
+                <span>ISA Seminar &bull; Laravel Horizon &amp; Redis</span>
+            </div>
+
+            <h2 class="text-xl font-bold text-slate-900 mb-1">5. Synthesis, Conclusions &amp; References</h2>
+            <p class="text-xs text-slate-600 mb-5">Final technical synthesis, deployment checklist, and canonical Laravel documentation citations.</p>
+
+            <div class="space-y-4 text-xs leading-relaxed text-slate-800 text-justify">
+                <!-- 5.1 Conclusion Synthesis -->
+                <h3 class="font-bold text-sm text-slate-900">5.1 Architectural Synthesis</h3>
+                <p>
+                    Asynchronous message processing in enterprise architecture is a non-trivial engineering discipline requiring disciplined boundaries between synchronous HTTP operations and asynchronous execution. This technical study demonstrates that:
+                </p>
+                <ol class="list-decimal pl-5 space-y-1.5 text-slate-700">
+                    <li><strong>Queue Isolation is Mandatory:</strong> Mission-critical post-auth settlements must never share queues with compute-heavy compliance PDFs, eliminating Head-of-Line blocking.</li>
+                    <li><strong>Auto-Balancing Eliminates Starvation:</strong> Horizon's wait-time supervisor dynamically shifts workers to under-pressure queues within configured minimum and maximum limits.</li>
+                    <li><strong>Batching Protects Server Memory:</strong> Monolithic queries must be chunked via <code>Bus::batch()</code> to prevent PHP fatal Out-of-Memory crashes.</li>
+                    <li><strong>Idempotency Prevents Dual-State Disasters:</strong> Retrying failed jobs without unique idempotency keys introduces severe duplicate billing liabilities.</li>
+                </ol>
+
+                <!-- 5.2 Primary References -->
+                <h3 class="font-bold text-sm text-slate-900 mt-5">5.2 Primary References (Official Laravel Documentation)</h3>
+                <p>
+                    All technical patterns, queue lifecycle configurations, and supervisory strategies discussed in this report are grounded in the official canonical Laravel documentation:
+                </p>
+                <div class="space-y-2.5 font-sans-ui text-[11px] pt-1">
+                    <div class="p-2.5 rounded bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-slate-900">[1] Laravel Queue Architecture, Workers &amp; Daemons</div>
+                        <div class="text-slate-600 text-[10px]">Official Documentation: Queues, Worker Lifecycles, and Multi-Queue Prioritization</div>
+                        <a href="https://laravel.com/docs/queues" target="_blank" class="text-indigo-600 font-mono-code text-[10px] underline">https://laravel.com/docs/queues</a>
+                    </div>
+
+                    <div class="p-2.5 rounded bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-slate-900">[2] Laravel Horizon Queue Manager &amp; Supervisory Configuration</div>
+                        <div class="text-slate-600 text-[10px]">Official Documentation: Horizon Supervisors, Auto-Balancing Strategies, and SLA Alerts</div>
+                        <a href="https://laravel.com/docs/horizon" target="_blank" class="text-indigo-600 font-mono-code text-[10px] underline">https://laravel.com/docs/horizon</a>
+                    </div>
+
+                    <div class="p-2.5 rounded bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-slate-900">[3] Job Batching, Memory Conservation &amp; Pruning</div>
+                        <div class="text-slate-600 text-[10px]">Official Documentation: Bus::batch, Chunking, Cancellation Checks, and Failed Job Repositories</div>
+                        <a href="https://laravel.com/docs/queues#job-batching" target="_blank" class="text-indigo-600 font-mono-code text-[10px] underline">https://laravel.com/docs/queues#job-batching</a>
+                    </div>
+
+                    <div class="p-2.5 rounded bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-slate-900">[4] Redis In-Memory Configuration &amp; Predis/PhpRedis Driver Optimization</div>
+                        <div class="text-slate-600 text-[10px]">Official Documentation: Redis Client Connections, Cluster Options, and Prefix Isolation</div>
+                        <a href="https://laravel.com/docs/redis" target="_blank" class="text-indigo-600 font-mono-code text-[10px] underline">https://laravel.com/docs/redis</a>
+                    </div>
+                </div>
+
+                <!-- 5.3 Academic Sign-off Box -->
+                <div class="mt-4 pt-3 border-t border-slate-200 font-sans-ui flex items-center justify-between text-xs">
+                    <div>
+                        <div class="text-slate-500 text-[10px] uppercase font-semibold">Report Prepared By:</div>
+                        <div class="font-bold text-slate-900">Farmaan Othman, Jwamer Nizam, Payam Yousif</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-slate-500 text-[10px] uppercase font-semibold">Academic Supervisor Approval:</div>
+                        <div class="font-bold text-indigo-800">Approved by Mr. Hezha</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Running Footer -->
+        <div class="border-t border-slate-300 pt-3 flex items-center justify-between font-sans-ui text-[11px] text-slate-500">
+            <span>Department of ISA &bull; Supervisor: Mr. Hezha</span>
+            <span>Section 5: Conclusion &amp; Official References</span>
+            <span>Page 6 of 6</span>
+        </div>
+    </div>
+
+</body>
+</html>
